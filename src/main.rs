@@ -12,7 +12,7 @@ async fn main() {
 
     Migrator::up(&db, None)
         .await
-        .expect("Failed to run migrations");
+        .expect("Failed to run up migration");
 
     let app = Router::new().nest("/users", users::routes(db));
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();

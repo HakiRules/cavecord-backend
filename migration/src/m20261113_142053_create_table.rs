@@ -14,10 +14,98 @@ impl MigrationTrait for Migration {
         _manager
             .create_table(
                 Table::create()
-                    .table("users")
+                    .table(Users::Table)
                     .if_not_exists()
-                    .col(ColumnDef::new("id").uuid().not_null().primary_key())
-                    .col(string("username"))
+                    .col(ColumnDef::new(Users::Id).uuid().not_null().primary_key())
+                    .col(string(Users::Username).not_null())
+                    .col(string(Users::Email).not_null())
+                    .col(string(Users::Password).not_null())
+                    .col(string(Users::Avatar))
+                    .col(timestamp(Users::CreatedAt).not_null())
+                    .to_owned(),
+            )
+            .await?;
+
+        _manager
+            .create_table(
+                Table::create()
+                    .table(Servers::Table)
+                    .if_not_exists()
+                    .col(ColumnDef::new(Servers::Id).uuid().not_null().primary_key())
+                    .col(string(Servers::Name).not_null())
+                    .col(ColumnDef::new(Servers::OwnerId).uuid().not_null())
+                    .col(string(Servers::IconUrl).not_null())
+                    .col(timestamp(Servers::CreatedAt).not_null())
+                    .to_owned(),
+            )
+            .await?;
+
+        _manager
+            .create_table(
+                Table::create()
+                    .table(Channels::Table)
+                    .if_not_exists()
+                    .col(ColumnDef::new(Channels::Id).uuid().not_null().primary_key())
+                    .col(string(Channels::Name).not_null())
+                    .col(string(Channels::ChannelType).not_null())
+                    .col(integer(Channels::Position).not_null())
+                    .col(ColumnDef::new(Channels::ServerId).uuid().not_null())
+                    .col(timestamp(Channels::CreatedAt).not_null())
+                    .to_owned(),
+            )
+            .await?;
+        _manager
+            .create_table(
+                Table::create()
+                    .table(Messages::Table)
+                    .if_not_exists()
+                    .col(ColumnDef::new(Messages::Id).uuid().not_null().primary_key())
+                    .col(string(Messages::Content).not_null())
+                    .col(ColumnDef::new(Messages::AuthorId).uuid().not_null())
+                    .col(ColumnDef::new(Messages::ChannelId).uuid().not_null())
+                    .col(timestamp(Messages::CreatedAt).not_null())
+                    .col(timestamp(Messages::EditedAt).not_null())
+                    .to_owned(),
+            )
+            .await?;
+
+        _manager
+            .create_foreign_key(
+                ForeignKey::create()
+                    .name("fk_servers_owner_id")
+                    .from(Servers::Table, Servers::OwnerId)
+                    .to(Users::Table, Users::Id)
+                    .on_delete(ForeignKeyAction::Restrict)
+                    .to_owned(),
+            )
+            .await?;
+        _manager
+            .create_foreign_key(
+                ForeignKey::create()
+                    .name("fk_messages_author_id")
+                    .from(Messages::Table, Messages::AuthorId)
+                    .to(Users::Table, Users::Id)
+                    .on_delete(ForeignKeyAction::Restrict)
+                    .to_owned(),
+            )
+            .await?;
+        _manager
+            .create_foreign_key(
+                ForeignKey::create()
+                    .name("fk_channels_server_id")
+                    .from(Channels::Table, Channels::ServerId)
+                    .to(Servers::Table, Servers::Id)
+                    .on_delete(ForeignKeyAction::Restrict)
+                    .to_owned(),
+            )
+            .await?;
+        _manager
+            .create_foreign_key(
+                ForeignKey::create()
+                    .name("fk_messages_channel_id")
+                    .from(Messages::Table, Messages::ChannelId)
+                    .to(Channels::Table, Channels::Id)
+                    .on_delete(ForeignKeyAction::Restrict)
                     .to_owned(),
             )
             .await
@@ -28,4 +116,47 @@ impl MigrationTrait for Migration {
             .drop_table(Table::drop().table("users").to_owned())
             .await
     }
+}
+
+#[derive(Iden)]
+enum Users {
+    Table,
+    Id,
+    Username,
+    Email,
+    Password,
+    Avatar,
+    CreatedAt,
+}
+
+#[derive(Iden)]
+enum Servers {
+    Table,
+    Id,
+    Name,
+    OwnerId,
+    IconUrl,
+    CreatedAt,
+}
+
+#[derive(Iden)]
+enum Channels {
+    Table,
+    Id,
+    ServerId,
+    Name,
+    ChannelType,
+    Position,
+    CreatedAt,
+}
+
+#[derive(Iden)]
+enum Messages {
+    Table,
+    Id,
+    AuthorId,
+    Content,
+    CreatedAt,
+    EditedAt,
+    ChannelId,
 }

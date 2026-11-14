@@ -13,6 +13,8 @@ pub struct Model {
     pub created_at: DateTimeWithTimeZone,
     #[sea_orm(has_many)]
     pub servers: HasMany<super::server::Entity>,
+    #[sea_orm(has_many)]
+    pub messages: HasMany<super::message::Entity>,
 }
 
 impl ActiveModelBehavior for ActiveModel {} //Do not remove even if empty

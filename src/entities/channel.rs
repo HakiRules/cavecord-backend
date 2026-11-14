@@ -13,6 +13,8 @@ pub struct Model {
     pub channel_type: String,
     pub position: i32,
     pub created_at: DateTimeWithTimeZone,
+    #[sea_orm(has_many)]
+    pub messages: HasMany<super::message::Entity>,
 }
 
 impl ActiveModelBehavior for ActiveModel {} //Do not remove even if empty
