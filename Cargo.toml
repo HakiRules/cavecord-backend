@@ -1,0 +1,28 @@
+[package]
+name = "cavecord-backend"
+version = "0.1.0"
+edition = "2024"
+
+[workspace]
+members = ["migration"]
+resolver = "3"
+
+[dependencies]
+# Async runtime
+tokio = { version = "1.54.1", features = ["full"] }
+
+# HTTP and WebSockets
+axum = { version = "0.8.9", features = ["ws"] }
+tower = "0.5.3"
+tower-http = { version = "0.7.1", features = ["cors", "trace"] }
+sea-orm = { version = "2.0.0", features = [ "sqlx-postgres", "runtime-tokio-rustls", "macros", "with-uuid" ] }
+
+# Serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+thiserror = "2"
+
+migration = { path = "migration" } # Add migration crate
+
+dotenv = "0.15.0"
