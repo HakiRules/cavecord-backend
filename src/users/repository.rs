@@ -1,4 +1,4 @@
-use sea_orm::{DatabaseConnection, EntityTrait};
+use sea_orm::{DatabaseConnection, EntityTrait, prelude::Uuid};
 
 use crate::entities::user;
 
@@ -14,5 +14,9 @@ impl UserRepository {
 
     pub async fn find_all(&self) -> Result<Vec<user::Model>, sea_orm::DbErr> {
         user::Entity::find().all(&self.db).await
+    }
+
+    pub async fn find_by_id(&self, id: Uuid) -> Result<Option<user::Model>, sea_orm::DbErr> {
+        user::Entity::find_by_id(id).one(&self.db).await
     }
 }

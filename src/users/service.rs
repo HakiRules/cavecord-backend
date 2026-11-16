@@ -1,3 +1,5 @@
+use sea_orm::prelude::Uuid;
+
 use crate::users::{dto::UserDTO, errors::UserError, repository::UserRepository};
 
 #[derive(Clone)]
@@ -20,5 +22,13 @@ impl UserService {
                 username: user.username,
             })
             .collect())
+    }
+
+    pub async fn get_user(&self, id: Uuid) -> Result<Option<UserDTO>, UserError> {
+        let user = self.repository.find_by_id(id).await?;
+        Ok(user.map(|user| UserDTO {
+            id: user.id.to_string(),
+            username: user.username,
+        }))
     }
 }

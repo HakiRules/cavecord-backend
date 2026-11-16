@@ -10,12 +10,16 @@ use thiserror::Error;
 pub enum UserError {
     #[error("Database error")]
     Database(#[from] sea_orm::DbErr),
+
+    #[error("User not found")]
+    NotFound,
 }
 
 impl IntoResponse for UserError {
     fn into_response(self) -> Response {
         let status = match self {
             UserError::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
+            UserError::NotFound => StatusCode::NOT_FOUND,
         };
 
         let body = Json(json!({
