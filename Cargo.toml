@@ -8,6 +8,8 @@ members = ["migration"]
 resolver = "3"
 
 [dependencies]
+chrono = "0.4"
+
 # Async runtime
 tokio = { version = "1.54.1", features = ["full"] }
 

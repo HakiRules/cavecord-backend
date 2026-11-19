@@ -1,3 +1,4 @@
+use chrono::Utc;
 use sea_orm::{ActiveValue::Set, prelude::Uuid};
 
 use crate::{
@@ -25,7 +26,7 @@ impl UserService {
         Ok(users
             .into_iter()
             .map(|user| UserDTO {
-                id: user.id.to_string(),
+                id: user.id,
                 username: user.username,
             })
             .collect())
@@ -34,7 +35,18 @@ impl UserService {
     pub async fn get_user(&self, id: Uuid) -> Result<Option<UserDTO>, UserError> {
         let user = self.repository.find_by_id(id).await?;
         Ok(user.map(|model| UserDTO {
-            id: model.id.to_string(),
+            id: model.id,
+            username: model.username,
+        }))
+    }
+
+    pub async fn get_user_by_username(
+        &self,
+        username: String,
+    ) -> Result<Option<UserDTO>, UserError> {
+        let user = self.repository.find_by_username(username).await?;
+        Ok(user.map(|model| UserDTO {
+            id: model.id,
             username: model.username,
         }))
     }
@@ -45,12 +57,13 @@ impl UserService {
             username: Set(user_input.username),
             email: Set(user_input.email),
             password_hash: Set(user_input.password_hash),
+            created_at: Set(Utc::now().fixed_offset()),
             ..Default::default()
         };
 
         let user = self.repository.create(user_model).await?;
         Ok(UserDTO {
-            id: user.id.to_string(),
+            id: user.id,
             username: user.username,
         })
     }

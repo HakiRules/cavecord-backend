@@ -1,8 +1,9 @@
 use serde::Serialize;
+use uuid::Uuid;
 
 #[derive(Serialize)]
 pub struct UserDTO {
-    pub id: String,
+    pub id: Uuid,
     pub username: String,
 }
 
