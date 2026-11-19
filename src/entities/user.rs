@@ -6,15 +6,19 @@ use sea_orm::entity::prelude::*;
 pub struct Model {
     #[sea_orm(primary_key)]
     pub id: Uuid,
+    #[sea_orm(unique)]
     pub username: String,
+    #[sea_orm(unique)]
     pub email: String,
-    pub password: String,
+    pub password_hash: String,
     pub avatar: String,
     pub created_at: DateTimeWithTimeZone,
     #[sea_orm(has_many)]
     pub servers: HasMany<super::server::Entity>,
     #[sea_orm(has_many)]
     pub messages: HasMany<super::message::Entity>,
+    #[sea_orm(has_many)]
+    pub sessions: HasMany<super::session::Entity>,
 }
 
 impl ActiveModelBehavior for ActiveModel {} //Do not remove even if empty

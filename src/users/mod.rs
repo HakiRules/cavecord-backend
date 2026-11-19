@@ -3,11 +3,11 @@ use sea_orm::DatabaseConnection;
 
 use crate::users::{repository::UserRepository, service::UserService};
 
-mod dto;
-mod errors;
-mod repository;
+pub(crate) mod dto;
+pub(crate) mod errors;
+pub(crate) mod repository;
 pub mod routes;
-mod service;
+pub(crate) mod service;
 
 pub fn routes(db: DatabaseConnection) -> Router {
     let repository = UserRepository::new(db);

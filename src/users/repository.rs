@@ -19,4 +19,13 @@ impl UserRepository {
     pub async fn find_by_id(&self, id: Uuid) -> Result<Option<user::Model>, sea_orm::DbErr> {
         user::Entity::find_by_id(id).one(&self.db).await
     }
+
+    pub async fn create(
+        &self,
+        user_model: user::ActiveModel,
+    ) -> Result<user::Model, sea_orm::DbErr> {
+        user::Entity::insert(user_model)
+            .exec_with_returning(&self.db)
+            .await
+    }
 }

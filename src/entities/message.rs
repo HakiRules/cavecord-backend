@@ -13,7 +13,6 @@ pub struct Model {
     pub channel_id: Uuid,
     #[sea_orm(belongs_to, from = "channel_id", to = "id")]
     pub channel: BelongsTo<super::channel::Entity>,
-
     #[sea_orm(belongs_to, from = "author_id", to = "id")]
     pub author: BelongsTo<super::user::Entity>,
 }

@@ -1,6 +1,13 @@
-use sea_orm::prelude::Uuid;
+use sea_orm::{ActiveValue::Set, prelude::Uuid};
 
-use crate::users::{dto::UserDTO, errors::UserError, repository::UserRepository};
+use crate::{
+    entities::user,
+    users::{
+        dto::{CreateUserInput, UserDTO},
+        errors::UserError,
+        repository::UserRepository,
+    },
+};
 
 #[derive(Clone)]
 pub struct UserService {
@@ -26,9 +33,25 @@ impl UserService {
 
     pub async fn get_user(&self, id: Uuid) -> Result<Option<UserDTO>, UserError> {
         let user = self.repository.find_by_id(id).await?;
-        Ok(user.map(|user| UserDTO {
+        Ok(user.map(|model| UserDTO {
+            id: model.id.to_string(),
+            username: model.username,
+        }))
+    }
+
+    pub async fn create_user(&self, user_input: CreateUserInput) -> Result<UserDTO, UserError> {
+        let user_model = user::ActiveModel {
+            id: Set(Uuid::new_v4()),
+            username: Set(user_input.username),
+            email: Set(user_input.email),
+            password_hash: Set(user_input.password_hash),
+            ..Default::default()
+        };
+
+        let user = self.repository.create(user_model).await?;
+        Ok(UserDTO {
             id: user.id.to_string(),
             username: user.username,
-        }))
+        })
     }
 }

@@ -19,9 +19,55 @@ impl MigrationTrait for Migration {
                     .col(ColumnDef::new(Users::Id).uuid().not_null().primary_key())
                     .col(string(Users::Username).not_null())
                     .col(string(Users::Email).not_null())
-                    .col(string(Users::Password).not_null())
+                    .col(string(Users::PasswordHash).not_null())
                     .col(string(Users::Avatar))
                     .col(timestamp(Users::CreatedAt).not_null())
+                    .to_owned(),
+            )
+            .await?;
+
+        _manager
+            .create_index(
+                Index::create()
+                    .name("idx-user-email")
+                    .table(Users::Table)
+                    .col(Users::Email)
+                    .unique()
+                    .to_owned(),
+            )
+            .await?;
+        _manager
+            .create_index(
+                Index::create()
+                    .name("idx-user-username")
+                    .table(Users::Table)
+                    .col(Users::Username)
+                    .unique()
+                    .to_owned(),
+            )
+            .await?;
+
+        _manager
+            .create_table(
+                Table::create()
+                    .table(Sessions::Table)
+                    .if_not_exists()
+                    .col(ColumnDef::new(Sessions::Id).uuid().not_null().primary_key())
+                    .col(string(Sessions::TokenHash).not_null())
+                    .col(ColumnDef::new(Sessions::UserId).uuid().not_null())
+                    .col(timestamp(Sessions::ExpiresAt).not_null())
+                    .col(timestamp(Sessions::CreatedAt).not_null())
+                    .to_owned(),
+            )
+            .await?;
+
+        _manager
+            .create_index(
+                Index::create()
+                    .name("idx-sessions-token-hash")
+                    .table(Sessions::Table)
+                    .col(Sessions::TokenHash)
+                    .unique()
                     .to_owned(),
             )
             .await?;
@@ -108,6 +154,17 @@ impl MigrationTrait for Migration {
                     .on_delete(ForeignKeyAction::Restrict)
                     .to_owned(),
             )
+            .await?;
+
+        _manager
+            .create_foreign_key(
+                ForeignKey::create()
+                    .name("fk_sessions_user_id")
+                    .from(Sessions::Table, Sessions::UserId)
+                    .to(Users::Table, Users::Id)
+                    .on_delete(ForeignKeyAction::Cascade)
+                    .to_owned(),
+            )
             .await
     }
 
@@ -124,8 +181,18 @@ enum Users {
     Id,
     Username,
     Email,
-    Password,
+    PasswordHash,
     Avatar,
+    CreatedAt,
+}
+
+#[derive(Iden)]
+enum Sessions {
+    Table,
+    Id,
+    UserId,
+    TokenHash,
+    ExpiresAt,
     CreatedAt,
 }
 
