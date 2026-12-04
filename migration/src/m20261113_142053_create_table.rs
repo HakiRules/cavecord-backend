@@ -20,8 +20,8 @@ impl MigrationTrait for Migration {
                     .col(string(Users::Username).not_null())
                     .col(string(Users::Email).not_null())
                     .col(string(Users::PasswordHash).not_null())
-                    .col(string(Users::Avatar))
-                    .col(timestamp(Users::CreatedAt).not_null())
+                    .col(string(Users::Avatar).null())
+                    .col(timestamp_with_time_zone(Users::CreatedAt).not_null())
                     .to_owned(),
             )
             .await?;
@@ -55,8 +55,8 @@ impl MigrationTrait for Migration {
                     .col(ColumnDef::new(Sessions::Id).uuid().not_null().primary_key())
                     .col(string(Sessions::TokenHash).not_null())
                     .col(ColumnDef::new(Sessions::UserId).uuid().not_null())
-                    .col(timestamp(Sessions::ExpiresAt).not_null())
-                    .col(timestamp(Sessions::CreatedAt).not_null())
+                    .col(timestamp_with_time_zone(Sessions::ExpiresAt).not_null())
+                    .col(timestamp_with_time_zone(Sessions::CreatedAt).not_null())
                     .to_owned(),
             )
             .await?;
@@ -81,7 +81,7 @@ impl MigrationTrait for Migration {
                     .col(string(Servers::Name).not_null())
                     .col(ColumnDef::new(Servers::OwnerId).uuid().not_null())
                     .col(string(Servers::IconUrl).not_null())
-                    .col(timestamp(Servers::CreatedAt).not_null())
+                    .col(timestamp_with_time_zone(Servers::CreatedAt).not_null())
                     .to_owned(),
             )
             .await?;
@@ -96,7 +96,7 @@ impl MigrationTrait for Migration {
                     .col(string(Channels::ChannelType).not_null())
                     .col(integer(Channels::Position).not_null())
                     .col(ColumnDef::new(Channels::ServerId).uuid().not_null())
-                    .col(timestamp(Channels::CreatedAt).not_null())
+                    .col(timestamp_with_time_zone(Channels::CreatedAt).not_null())
                     .to_owned(),
             )
             .await?;
@@ -109,8 +109,8 @@ impl MigrationTrait for Migration {
                     .col(string(Messages::Content).not_null())
                     .col(ColumnDef::new(Messages::AuthorId).uuid().not_null())
                     .col(ColumnDef::new(Messages::ChannelId).uuid().not_null())
-                    .col(timestamp(Messages::CreatedAt).not_null())
-                    .col(timestamp(Messages::EditedAt).not_null())
+                    .col(timestamp_with_time_zone(Messages::CreatedAt).not_null())
+                    .col(timestamp_with_time_zone(Messages::EditedAt).not_null())
                     .to_owned(),
             )
             .await?;
@@ -170,7 +170,19 @@ impl MigrationTrait for Migration {
 
     async fn down(&self, _manager: &SchemaManager) -> Result<(), DbErr> {
         _manager
-            .drop_table(Table::drop().table("users").to_owned())
+            .drop_table(Table::drop().table(Messages::Table).if_exists().to_owned())
+            .await?;
+        _manager
+            .drop_table(Table::drop().table(Channels::Table).if_exists().to_owned())
+            .await?;
+        _manager
+            .drop_table(Table::drop().table(Sessions::Table).if_exists().to_owned())
+            .await?;
+        _manager
+            .drop_table(Table::drop().table(Servers::Table).if_exists().to_owned())
+            .await?;
+        _manager
+            .drop_table(Table::drop().table(Users::Table).if_exists().to_owned())
             .await
     }
 }

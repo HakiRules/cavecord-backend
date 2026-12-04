@@ -13,6 +13,9 @@ pub enum SessionError {
     #[error("Database error")]
     Database(#[from] sea_orm::DbErr),
 
+    #[error("Password verification failed")]
+    PasswordHash,
+
     #[error("Session not found")]
     NotFound,
 
@@ -31,7 +34,10 @@ impl IntoResponse for SessionError {
         let status = match self {
             SessionError::User(UserError::Database(_)) => StatusCode::INTERNAL_SERVER_ERROR,
             SessionError::User(UserError::NotFound) => StatusCode::NOT_FOUND,
+            SessionError::User(UserError::UsernameTaken) => StatusCode::CONFLICT,
+            SessionError::User(UserError::EmailTaken) => StatusCode::CONFLICT,
             SessionError::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
+            SessionError::PasswordHash => StatusCode::INTERNAL_SERVER_ERROR,
             SessionError::NotFound => StatusCode::NOT_FOUND,
             SessionError::Authentication => StatusCode::UNAUTHORIZED,
             SessionError::CookieHeader(_) => StatusCode::INTERNAL_SERVER_ERROR,

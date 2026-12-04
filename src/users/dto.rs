@@ -13,3 +13,9 @@ pub struct CreateUserInput {
     pub email: String,
     pub password_hash: String,
 }
+
+pub struct AuthUser {
+    pub id: Uuid,
+    pub username: String,
+    pub password_hash: String,
+}

@@ -28,4 +28,13 @@ impl SessionRepository {
             .one(&self.db)
             .await
     }
+
+    pub async fn find_by_token_hash(
+        &self,
+        token_hash: String,
+    ) -> Result<Vec<session::Model>, DbErr> {
+        session::Entity::find_by_token_hash(token_hash)
+            .all(&self.db)
+            .await
+    }
 }

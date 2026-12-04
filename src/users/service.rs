@@ -1,10 +1,10 @@
 use chrono::Utc;
-use sea_orm::{ActiveValue::Set, prelude::Uuid};
+use sea_orm::{ActiveValue::Set, DbErr, RuntimeErr, prelude::Uuid};
 
 use crate::{
     entities::user,
     users::{
-        dto::{CreateUserInput, UserDTO},
+        dto::{AuthUser, CreateUserInput, UserDTO},
         errors::UserError,
         repository::UserRepository,
     },
@@ -51,6 +51,18 @@ impl UserService {
         }))
     }
 
+    pub async fn get_auth_user_by_username(
+        &self,
+        username: String,
+    ) -> Result<Option<AuthUser>, UserError> {
+        let user = self.repository.find_by_username(username).await?;
+        Ok(user.map(|model| AuthUser {
+            id: model.id,
+            username: model.username,
+            password_hash: model.password_hash,
+        }))
+    }
+
     pub async fn create_user(&self, user_input: CreateUserInput) -> Result<UserDTO, UserError> {
         let user_model = user::ActiveModel {
             id: Set(Uuid::new_v4()),
@@ -61,10 +73,32 @@ impl UserService {
             ..Default::default()
         };
 
-        let user = self.repository.create(user_model).await?;
+        let user = self
+            .repository
+            .create(user_model)
+            .await
+            .map_err(map_create_user_error)?;
+
         Ok(UserDTO {
             id: user.id,
             username: user.username,
         })
+    }
+}
+
+fn map_create_user_error(err: DbErr) -> UserError {
+    let constraint = match &err {
+        DbErr::Exec(RuntimeErr::SqlxError(sqlx_err))
+        | DbErr::Query(RuntimeErr::SqlxError(sqlx_err)) => match sqlx_err.as_ref() {
+            sea_orm::sqlx::Error::Database(db_err) => db_err.constraint(),
+            _ => None,
+        },
+        _ => None,
+    };
+
+    match constraint {
+        Some("idx-user-username") => UserError::UsernameTaken,
+        Some("idx-user-email") => UserError::EmailTaken,
+        _ => UserError::Database(err),
     }
 }

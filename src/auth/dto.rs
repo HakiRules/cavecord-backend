@@ -19,7 +19,7 @@ pub struct LoginRequest {
 
 #[derive(Serialize)]
 pub struct SessionDTO {
-    pub user_id: String,
+    pub user_id: Uuid,
     pub token_hash: String,
     pub expires_at: DateTimeWithTimeZone,
 }

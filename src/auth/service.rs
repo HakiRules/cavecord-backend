@@ -35,8 +35,24 @@ impl SessionService {
         };
         let session = self.repository.create(session_model).await?;
         Ok(SessionDTO {
-            user_id: session.user_id.to_string(),
+            user_id: session.user_id,
             token_hash: session.token_hash,
+            expires_at: session.expires_at,
+        })
+    }
+
+    pub async fn find_unexpired_session(
+        &self,
+        token_hash: String,
+    ) -> Result<SessionDTO, SessionError> {
+        let sessions = self.repository.find_by_token_hash(token_hash).await?;
+        let unexpired_session = sessions
+            .iter()
+            .find(|session| session.expires_at > Utc::now());
+        let session = unexpired_session.ok_or(SessionError::Authentication)?;
+        Ok(SessionDTO {
+            user_id: session.user_id,
+            token_hash: session.token_hash.clone(),
             expires_at: session.expires_at,
         })
     }

@@ -11,7 +11,7 @@ pub struct Model {
     #[sea_orm(unique)]
     pub email: String,
     pub password_hash: String,
-    pub avatar: String,
+    pub avatar: Option<String>,
     pub created_at: DateTimeWithTimeZone,
     #[sea_orm(has_many)]
     pub servers: HasMany<super::server::Entity>,

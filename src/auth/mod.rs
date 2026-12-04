@@ -7,6 +7,7 @@ use sea_orm::DatabaseConnection;
 
 mod dto;
 mod errors;
+mod middleware;
 mod password_utilities;
 mod repository;
 mod routes;
