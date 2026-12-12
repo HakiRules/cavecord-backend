@@ -19,6 +19,8 @@ pub struct Model {
     pub messages: HasMany<super::message::Entity>,
     #[sea_orm(has_many)]
     pub sessions: HasMany<super::session::Entity>,
+    #[sea_orm(has_many)]
+    pub channel_participants: HasMany<super::channel_participant::Entity>,
 }
 
 impl ActiveModelBehavior for ActiveModel {} //Do not remove even if empty

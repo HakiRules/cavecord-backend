@@ -1,4 +1,8 @@
-use sea_orm_migration::{prelude::*, schema::*};
+use sea_orm_migration::{
+    prelude::{sea_query::extension::postgres::Type, *},
+    schema::*,
+    sea_orm::{ConnectionTrait, DbBackend},
+};
 
 pub struct Migration;
 
@@ -11,6 +15,17 @@ impl MigrationName for Migration {
 #[async_trait::async_trait]
 impl MigrationTrait for Migration {
     async fn up(&self, _manager: &SchemaManager) -> Result<(), DbErr> {
+        if _manager.get_connection().get_database_backend() == DbBackend::Postgres {
+            _manager
+                .create_type(
+                    Type::create()
+                        .as_enum("channel_type")
+                        .values(["text", "voice", "direct_message", "group_direct_message"])
+                        .to_owned(),
+                )
+                .await?;
+        }
+
         _manager
             .create_table(
                 Table::create()
@@ -92,14 +107,56 @@ impl MigrationTrait for Migration {
                     .table(Channels::Table)
                     .if_not_exists()
                     .col(ColumnDef::new(Channels::Id).uuid().not_null().primary_key())
-                    .col(string(Channels::Name).not_null())
-                    .col(string(Channels::ChannelType).not_null())
+                    .col(string_null(Channels::Name))
+                    .col(enumeration(
+                        Channels::ChannelType,
+                        "channel_type",
+                        ["text", "voice", "direct_message", "group_direct_message"],
+                    ))
                     .col(integer(Channels::Position).not_null())
-                    .col(ColumnDef::new(Channels::ServerId).uuid().not_null())
+                    .col(ColumnDef::new(Channels::ServerId).uuid().null())
                     .col(timestamp_with_time_zone(Channels::CreatedAt).not_null())
                     .to_owned(),
             )
             .await?;
+
+        _manager
+            .create_table(
+                Table::create()
+                    .table(ChannelParticipants::Table)
+                    .if_not_exists()
+                    .col(
+                        ColumnDef::new(ChannelParticipants::Id)
+                            .uuid()
+                            .not_null()
+                            .primary_key(),
+                    )
+                    .col(
+                        ColumnDef::new(ChannelParticipants::ChannelId)
+                            .uuid()
+                            .not_null(),
+                    )
+                    .col(
+                        ColumnDef::new(ChannelParticipants::UserId)
+                            .uuid()
+                            .not_null(),
+                    )
+                    .to_owned(),
+            )
+            .await?;
+
+        _manager
+            .create_index(
+                Index::create()
+                    .name("idx-channel-participants-channel-user")
+                    .table(ChannelParticipants::Table)
+                    .col(ChannelParticipants::ChannelId)
+                    .col(ChannelParticipants::UserId)
+                    .unique()
+                    .to_owned(),
+            )
+            .await?;
+
         _manager
             .create_table(
                 Table::create()
@@ -155,6 +212,26 @@ impl MigrationTrait for Migration {
                     .to_owned(),
             )
             .await?;
+        _manager
+            .create_foreign_key(
+                ForeignKey::create()
+                    .name("fk_channel_participants_channel_id")
+                    .from(ChannelParticipants::Table, ChannelParticipants::ChannelId)
+                    .to(Channels::Table, Channels::Id)
+                    .on_delete(ForeignKeyAction::Cascade)
+                    .to_owned(),
+            )
+            .await?;
+        _manager
+            .create_foreign_key(
+                ForeignKey::create()
+                    .name("fk_channel_participants_user_id")
+                    .from(ChannelParticipants::Table, ChannelParticipants::UserId)
+                    .to(Users::Table, Users::Id)
+                    .on_delete(ForeignKeyAction::Cascade)
+                    .to_owned(),
+            )
+            .await?;
 
         _manager
             .create_foreign_key(
@@ -173,6 +250,14 @@ impl MigrationTrait for Migration {
             .drop_table(Table::drop().table(Messages::Table).if_exists().to_owned())
             .await?;
         _manager
+            .drop_table(
+                Table::drop()
+                    .table(ChannelParticipants::Table)
+                    .if_exists()
+                    .to_owned(),
+            )
+            .await?;
+        _manager
             .drop_table(Table::drop().table(Channels::Table).if_exists().to_owned())
             .await?;
         _manager
@@ -183,7 +268,15 @@ impl MigrationTrait for Migration {
             .await?;
         _manager
             .drop_table(Table::drop().table(Users::Table).if_exists().to_owned())
-            .await
+            .await?;
+
+        if _manager.get_connection().get_database_backend() == DbBackend::Postgres {
+            _manager
+                .drop_type(Type::drop().name("channel_type").to_owned())
+                .await?;
+        }
+
+        Ok(())
     }
 }
 
@@ -227,6 +320,14 @@ enum Channels {
     ChannelType,
     Position,
     CreatedAt,
+}
+
+#[derive(Iden)]
+enum ChannelParticipants {
+    Table,
+    Id,
+    ChannelId,
+    UserId,
 }
 
 #[derive(Iden)]
