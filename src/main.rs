@@ -3,6 +3,7 @@ use migration::{Migrator, MigratorTrait};
 mod auth;
 mod db;
 mod entities;
+mod servers;
 mod users;
 
 //Check docs of axum, tokio and tower
@@ -17,7 +18,11 @@ async fn main() {
 
     let app = Router::new()
         .nest("/auth", auth::routes(db.clone()))
-        .nest("/users", users::routes(db));
+        .nest("/users", users::routes(db.clone()))
+        .nest(
+            "/servers",
+            auth::protect_routes(servers::routes(db.clone()), db),
+        );
 
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
     axum::serve(listener, app).await.unwrap();
