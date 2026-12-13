@@ -16,9 +16,6 @@ pub enum SessionError {
     #[error("Password verification failed")]
     PasswordHash,
 
-    #[error("Session not found")]
-    NotFound,
-
     #[error("Authentication error")]
     Authentication,
 
@@ -38,7 +35,6 @@ impl IntoResponse for SessionError {
             SessionError::User(UserError::EmailTaken) => StatusCode::CONFLICT,
             SessionError::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
             SessionError::PasswordHash => StatusCode::INTERNAL_SERVER_ERROR,
-            SessionError::NotFound => StatusCode::NOT_FOUND,
             SessionError::Authentication => StatusCode::UNAUTHORIZED,
             SessionError::CookieHeader(_) => StatusCode::INTERNAL_SERVER_ERROR,
         };

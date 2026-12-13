@@ -13,8 +13,8 @@ use crate::auth::{
 const SESSION_COOKIE: &str = "__Host-session";
 
 #[derive(Clone)]
-struct AuthenticatedUser {
-    id: Uuid,
+pub(crate) struct AuthenticatedUser {
+    pub(crate) id: Uuid,
 }
 
 pub(crate) async fn require_auth(

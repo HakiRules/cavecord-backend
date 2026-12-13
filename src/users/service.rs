@@ -40,17 +40,6 @@ impl UserService {
         }))
     }
 
-    pub async fn get_user_by_username(
-        &self,
-        username: String,
-    ) -> Result<Option<UserDTO>, UserError> {
-        let user = self.repository.find_by_username(username).await?;
-        Ok(user.map(|model| UserDTO {
-            id: model.id,
-            username: model.username,
-        }))
-    }
-
     pub async fn get_auth_user_by_username(
         &self,
         username: String,

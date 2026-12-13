@@ -29,6 +29,10 @@ use crate::{
     users::dto::CreateUserInput,
 };
 
+use axum::extract::Extension;
+
+use crate::auth::middleware::AuthenticatedUser;
+
 #[derive(Clone)]
 pub struct AppState {
     pub session_service: SessionService,
@@ -112,6 +116,17 @@ async fn login(
     Ok(response)
 }
 
-async fn get_me() {}
+async fn get_me(
+    State(service): State<AppState>,
+    Extension(user): Extension<AuthenticatedUser>,
+) -> Result<Json<UserDTO>, UserError> {
+    let user = service
+        .user_service
+        .get_user(user.id)
+        .await?
+        .ok_or(UserError::NotFound)?;
+
+    Ok(Json(user))
+}
 
 async fn logout() {}

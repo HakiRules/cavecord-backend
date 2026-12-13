@@ -1,5 +1,4 @@
-use sea_orm::{ColumnTrait, DatabaseConnection, DbErr, EntityTrait, QueryFilter};
-use uuid::Uuid;
+use sea_orm::{DatabaseConnection, DbErr, EntityTrait};
 
 use crate::entities::session;
 
@@ -19,13 +18,6 @@ impl SessionRepository {
     ) -> Result<session::Model, sea_orm::DbErr> {
         session::Entity::insert(session_model)
             .exec_with_returning(&self.db)
-            .await
-    }
-
-    pub async fn find_by_user_id(&self, user_id: Uuid) -> Result<Option<session::Model>, DbErr> {
-        session::Entity::find()
-            .filter(session::Column::UserId.eq(user_id))
-            .one(&self.db)
             .await
     }
 
