@@ -21,6 +21,13 @@ pub struct CreateMessageRequest {
     pub content: String,
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UpdateServerRequest {
+    pub name: Option<String>,
+    pub icon_url: Option<String>,
+}
+
 #[derive(Serialize)]
 pub struct ServerDTO {
     pub id: Uuid,

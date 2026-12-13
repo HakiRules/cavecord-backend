@@ -1,6 +1,6 @@
 use sea_orm::{
-    ActiveValue::Set, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, TransactionTrait,
-    prelude::Uuid,
+    ActiveModelTrait, ActiveValue::Set, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter,
+    TransactionTrait, prelude::Uuid,
 };
 
 use crate::entities::{channel, message, server, server_member, user};
@@ -44,6 +44,94 @@ impl ServerRepository {
             .one(&self.db)
             .await?
             .map(|server| server.owner_id))
+    }
+
+    pub async fn find_server(
+        &self,
+        server_id: Uuid,
+    ) -> Result<Option<server::Model>, sea_orm::DbErr> {
+        server::Entity::find_by_id(server_id).one(&self.db).await
+    }
+
+    pub async fn find_servers_for_member(
+        &self,
+        user_id: Uuid,
+    ) -> Result<Vec<server::Model>, sea_orm::DbErr> {
+        let memberships = server_member::Entity::find()
+            .filter(server_member::Column::UserId.eq(user_id))
+            .all(&self.db)
+            .await?;
+        let server_ids: Vec<Uuid> = memberships
+            .into_iter()
+            .map(|membership| membership.server_id)
+            .collect();
+        if server_ids.is_empty() {
+            return Ok(Vec::new());
+        }
+
+        server::Entity::find()
+            .filter(server::Column::Id.is_in(server_ids))
+            .all(&self.db)
+            .await
+    }
+
+    pub async fn find_members(
+        &self,
+        server_id: Uuid,
+    ) -> Result<Vec<server_member::Model>, sea_orm::DbErr> {
+        server_member::Entity::find()
+            .filter(server_member::Column::ServerId.eq(server_id))
+            .all(&self.db)
+            .await
+    }
+
+    pub async fn find_member(
+        &self,
+        server_id: Uuid,
+        user_id: Uuid,
+    ) -> Result<Option<server_member::Model>, sea_orm::DbErr> {
+        server_member::Entity::find()
+            .filter(server_member::Column::ServerId.eq(server_id))
+            .filter(server_member::Column::UserId.eq(user_id))
+            .one(&self.db)
+            .await
+    }
+
+    pub async fn update_server(
+        &self,
+        server_model: server::ActiveModel,
+    ) -> Result<server::Model, sea_orm::DbErr> {
+        server_model.update(&self.db).await
+    }
+
+    pub async fn remove_member(&self, member_id: Uuid) -> Result<(), sea_orm::DbErr> {
+        server_member::Entity::delete_by_id(member_id)
+            .exec(&self.db)
+            .await?;
+        Ok(())
+    }
+
+    pub async fn delete_server_cascade(&self, server_id: Uuid) -> Result<(), sea_orm::DbErr> {
+        let txn = self.db.begin().await?;
+        let channels = channel::Entity::find()
+            .filter(channel::Column::ServerId.eq(Some(server_id)))
+            .all(&txn)
+            .await?;
+        let channel_ids: Vec<Uuid> = channels.into_iter().map(|channel| channel.id).collect();
+        if !channel_ids.is_empty() {
+            message::Entity::delete_many()
+                .filter(message::Column::ChannelId.is_in(channel_ids))
+                .exec(&txn)
+                .await?;
+        }
+
+        channel::Entity::delete_many()
+            .filter(channel::Column::ServerId.eq(Some(server_id)))
+            .exec(&txn)
+            .await?;
+        server::Entity::delete_by_id(server_id).exec(&txn).await?;
+        txn.commit().await?;
+        Ok(())
     }
 
     pub async fn user_exists(&self, user_id: Uuid) -> Result<bool, sea_orm::DbErr> {

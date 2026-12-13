@@ -25,6 +25,12 @@ pub enum ServerError {
 
     #[error("User is already a member of this server")]
     AlreadyMember,
+
+    #[error("Server member not found")]
+    MemberNotFound,
+
+    #[error("At least one server field must be provided")]
+    EmptyUpdate,
 }
 
 impl IntoResponse for ServerError {
@@ -33,9 +39,11 @@ impl IntoResponse for ServerError {
             ServerError::Database(_) => StatusCode::INTERNAL_SERVER_ERROR,
             ServerError::ServerNotFound
             | ServerError::ChannelNotFound
-            | ServerError::UserNotFound => StatusCode::NOT_FOUND,
+            | ServerError::UserNotFound
+            | ServerError::MemberNotFound => StatusCode::NOT_FOUND,
             ServerError::Forbidden => StatusCode::FORBIDDEN,
             ServerError::AlreadyMember => StatusCode::CONFLICT,
+            ServerError::EmptyUpdate => StatusCode::BAD_REQUEST,
         };
         let body = Json(json!({ "error": self.to_string() }));
         (status, body).into_response()
