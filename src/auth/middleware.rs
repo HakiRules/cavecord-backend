@@ -15,6 +15,7 @@ const SESSION_COOKIE: &str = "__Host-session";
 #[derive(Clone)]
 pub(crate) struct AuthenticatedUser {
     pub(crate) id: Uuid,
+    pub(crate) token_hash: String,
 }
 
 pub(crate) async fn require_auth(
@@ -27,6 +28,7 @@ pub(crate) async fn require_auth(
     let session = auth.find_unexpired_session(token_hash).await?;
     request.extensions_mut().insert(AuthenticatedUser {
         id: session.user_id,
+        token_hash: session.token_hash,
     });
     Ok(next.run(request).await)
 }

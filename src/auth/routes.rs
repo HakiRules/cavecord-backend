@@ -2,7 +2,7 @@ use axum::{
     Json, Router,
     body::Body,
     extract::State,
-    http::{HeaderValue, header::SET_COOKIE},
+    http::{HeaderValue, StatusCode, header::SET_COOKIE},
     middleware,
     response::{IntoResponse, Response},
     routing::{get, post},
@@ -129,4 +129,21 @@ async fn get_me(
     Ok(Json(user))
 }
 
-async fn logout() {}
+async fn logout(
+    State(service): State<AppState>,
+    Extension(user): Extension<AuthenticatedUser>,
+) -> Result<Response<Body>, SessionError> {
+    service
+        .session_service
+        .delete_session(user.token_hash)
+        .await?;
+
+    let mut response = StatusCode::OK.into_response();
+    response.headers_mut().insert(
+        SET_COOKIE,
+        HeaderValue::from_static(
+            "__Host-session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0",
+        ),
+    );
+    Ok(response)
+}

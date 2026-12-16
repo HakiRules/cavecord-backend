@@ -56,4 +56,9 @@ impl SessionService {
             expires_at: session.expires_at,
         })
     }
+
+    pub async fn delete_session(&self, token_hash: String) -> Result<(), SessionError> {
+        self.repository.delete_by_token_hash(token_hash).await?;
+        Ok(())
+    }
 }

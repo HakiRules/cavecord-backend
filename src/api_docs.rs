@@ -159,7 +159,11 @@ fn get_me() {}
     path = "/auth/logout",
     tag = "Authentication",
     security(("session_cookie" = [])),
-    responses((status = 200, description = "Logout endpoint; currently a stub"))
+    responses(
+        (status = 200, description = "Session revoked and session cookie cleared"),
+        (status = 401, description = "Authentication required", body = ApiError),
+        (status = 500, description = "Session revocation failed", body = ApiError)
+    )
 )]
 fn logout() {}
 
