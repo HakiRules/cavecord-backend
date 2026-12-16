@@ -6,7 +6,7 @@ use axum::Router;
 use axum::middleware as axum_middleware;
 use sea_orm::DatabaseConnection;
 
-mod dto;
+pub(crate) mod dto;
 mod errors;
 pub mod middleware;
 mod password_utilities;

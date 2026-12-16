@@ -35,3 +35,5 @@ rand = "0.8"
 sha2 = "0.10"
 base64 = "0.22"
 uuid = { version = "1", features = ["v4"] }
+utoipa = { version = "5.5.0", features = ["chrono", "uuid", "yaml"] }
+utoipa-swagger-ui = { version = "9.0.2", features = ["axum", "vendored"] }

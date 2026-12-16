@@ -1,7 +1,7 @@
 use axum::Router;
 use sea_orm::DatabaseConnection;
 
-mod dto;
+pub(crate) mod dto;
 mod errors;
 mod repository;
 mod routes;

@@ -6,7 +6,7 @@ use crate::{
     servers::{repository::ServerRepository, service::ServerService},
 };
 
-mod dto;
+pub(crate) mod dto;
 mod errors;
 mod repository;
 mod routes;
