@@ -29,6 +29,9 @@ struct ApiError {
 
 #[derive(OpenApi)]
 #[openapi(
+    servers(
+        (url = "http://localhost:3000")
+    ),
     info(
         title = "Cavecord Backend API",
         version = env!("CARGO_PKG_VERSION"),
