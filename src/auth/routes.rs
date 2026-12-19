@@ -104,7 +104,7 @@ async fn login(
         .await?;
 
     let cookie = HeaderValue::from_str(&format!(
-        "__Host-session={token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=604800"
+        "__Host-session={token}; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=604800"
     ))?;
 
     let mut response = Json(UserDTO {
@@ -142,7 +142,7 @@ async fn logout(
     response.headers_mut().insert(
         SET_COOKIE,
         HeaderValue::from_static(
-            "__Host-session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0",
+            "__Host-session=; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=0",
         ),
     );
     Ok(response)
